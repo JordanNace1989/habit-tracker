@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ PulseTrack // Personal Habit Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#0B0F19',
+                        darkcard: '#151D30',
+                        neonpink: '#FF007A',
+                        neongreen: '#39FF14',
+                        neonpurple: '#9D4EDD',
+                        neonteal: '#00F5D4',
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0B0F19; color: white; }
+        .dynamic-day-box { transition: all 0.2s ease; }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <header class="border-b border-purple-900/50 bg-darkcard/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <span class="text-2xl font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-neonpink via-neonpurple to-neonteal">
+                ⚡ PULSE.TRACK
+            </span>
+            <span id="current-quarter-badge" class="bg-neonpurple/20 text-neonpurple border border-neonpurple/50 px-3 py-1 rounded-full text-xs font-bold uppercase">
+                TRACKING CYCLE
+            </span>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-1 space-y-8">
+            <section class="bg-darkcard border border-gray-800 rounded-2xl p-6 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-neonpink to-neonpurple"></div>
+                <h2 class="text-xl font-bold mb-6 text-neonpink">// ADAPTIVE PROTOCOL</h2>
+                
+                <form id="habit-form" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">Habit Title</label>
+                        <input type="text" id="habit-title" required class="w-full bg-darkbg border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:border-neonpink outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">Category</label>
+                            <select id="habit-category" class="w-full bg-darkbg border border-gray-700 rounded-xl px-3 py-2.5 text-white focus:border-neonpurple outline-none">
+                                <option value="Fitness">💪 Fitness</option>
+                                <option value="Mindset">🧠 Mindset</option>
+                                <option value="Learning/Development">📚 Learning</option>
+                                <option value="Nutrition">🥗 Nutrition</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">Frequency</label>
+                            <select id="habit-frequency" class="w-full bg-darkbg border border-gray-700 rounded-xl px-3 py-2.5 text-white focus:border-neonteal outline-none">
+                                <option value="daily">📆 Daily</option>
+                                <option value="weekly">📆 Weekly</option>
+                                <option value="monthly">📅 Monthly</option>
+                                <option value="quarterly">🏆 Quarterly</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">Implementation Date</label>
+                        <input type="date" id="habit-implementation-date" required class="w-full bg-darkbg border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:border-neonpurple outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">More Info</label>
+                        <textarea id="habit-info" rows="2" class="w-full bg-darkbg border border-gray-700 rounded-xl px-4 py-2 text-white outline-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-1 uppercase">Inspiring Quote</label>
+                        <input type="text" id="habit-quote" class="w-full bg-darkbg border border-gray-700 rounded-xl px-4 py-2.5 text-white outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-neonpink to-neonpurple font-bold py-3 rounded-xl uppercase tracking-widest hover:opacity-90 transition">
+                        Initialize Habit ⚡
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+            <h2 class="text-2xl font-black uppercase tracking-tighter">Active Protocols</h2>
+            <div id="habits-container" class="space-y-4"></div>
+            <div id="empty-state" class="hidden text-center py-20 bg-darkcard rounded-2xl border border-dashed border-gray-800 text-gray-500 italic">
+                No active protocols detected. Initialize a habit to begin.
+            </div>
+        </div>
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 mt-12">
+        <div class="bg-darkcard border border-gray-800 rounded-2xl p-8">
+            <h2 class="text-xl font-bold mb-6 text-neonpurple">// MOTIVATIONAL TRANSMISSIONS</h2>
+            <div id="quote-board" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+    </footer>
+
+    <script>
+        // --- DATA STATE ---
+        let state = { habits: [], history: {}, currentQuarterKey: "", currentQuarterNum: 1 };
+
+        // Constants map for Quarter Months 
+        const quarterMonthsMap = {
+            1: ['Jan', 'Feb', 'Mar'],
+            2: ['Apr', 'May', 'Jun'],
+            3: ['Jul', 'Aug', 'Sep'],
+            4: ['Oct', 'Nov', 'Dec']
+        };
+
+        // --- CORE INITIALIZATION ---
+        function init() {
+            calculateCurrentQuarterKey();
+            loadData();
+            renderAll();
+
+            document.getElementById('habit-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                const freq = document.getElementById('habit-frequency').value;
+                let checkCount = 7; // default daily
+                
+                if (freq === 'weekly') checkCount = 12; // 12 weeks in a quarter
+                if (freq === 'monthly') checkCount = 3;  // 3 months in a quarter
+                if (freq === 'quarterly') checkCount = 1; // 1 goal checkpoint
+
+                const newHabit = {
+                    id: 'ID-' + Date.now(),
+                    title: document.getElementById('habit-title').value,
+                    category: document.getElementById('habit-category').value,
+                    frequency: freq,
+                    implementationDate: document.getElementById('habit-implementation-date').value,
+                    info: document.getElementById('habit-info').value,
+                    quote: document.getElementById('habit-quote').value,
+                    status: 'In Progress',
+                    checks: Array(checkCount).fill(false)
+                };
+
+                state.habits.push(newHabit);
+                saveData();
+                e.target.reset();
+                renderAll();
+            });
+        }
+
+        function calculateCurrentQuarterKey() {
+            const n = new Date();
+            const q = Math.floor(n.getMonth() / 3) + 1;
+            state.currentQuarterNum = q;
+            state.currentQuarterKey = `${n.getFullYear()}-Q${q}`;
+            document.getElementById('current-quarter-badge').innerText = `${state.currentQuarterKey} TRACKING`;
+        }
+
+        function saveData() {
+            localStorage.setItem('HABIT_DATA_V4', JSON.stringify(state));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('HABIT_DATA_V4');
+            if (saved) {
+                state = JSON.parse(saved);
+            }
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderQuotes();
+        }
+
+        // Returns dynamic button sub-labels arrays based on selected configurations
+        function getLabelsForFrequency(freq, quarterNum) {
+            if (freq === 'daily') return ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+            if (freq === 'weekly') return Array.from({length: 12}, (_, i) => `W${i+1}`);
+            if (freq === 'monthly') return quarterMonthsMap[quarterNum] || ['M1', 'M2', 'M3'];
+            return ['GOAL']; // Quarterly
+        }
+
+        function renderDashboard() {
+            const container = document.getElementById('habits-container');
+            const empty = document.getElementById('empty-state');
+            container.innerHTML = '';
+
+            if (state.habits.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            state.habits.forEach(habit => {
+                const completed = habit.checks.filter(Boolean).length;
+                const totalSlots = habit.checks.length;
+                const pct = Math.round((completed / totalSlots) * 100);
+                const offset = 251 - (251 * pct) / 100; 
+
+                // Dynamic badge mapping
+                let freqBadgeColor = "text-neonteal bg-neonteal/10 border-neonteal/30";
+                if (habit.frequency === 'daily') freqBadgeColor = "text-pink-400 bg-pink-400/10 border-pink-400/30";
+                if (habit.frequency === 'weekly') freqBadgeColor = "text-neonpurple bg-neonpurple/10 border-neonpurple/30";
+                if (habit.frequency === 'quarterly') freqBadgeColor = "text-yellow-400 bg-yellow-400/10 border-yellow-400/30";
+
+                const labels = getLabelsForFrequency(habit.frequency, state.currentQuarterNum);
+
+                const card = document.createElement('div');
+                card.className = "bg-darkcard border border-gray-800 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-6 relative";
+                card.innerHTML = `
+                    <div class="relative w-24 h-24 flex-shrink-0">
+                        <svg class="w-full h-full -rotate-90">
+                            <circle cx="48" cy="48" r="40" stroke="#EF4444" stroke-width="6" fill="none" />
+                            <circle cx="48" cy="48" r="40" stroke="#39FF14" stroke-width="6" fill="none" 
+                                    stroke-dasharray="251" stroke-dashoffset="${offset}" stroke-linecap="round" class="transition-all duration-300" />
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center font-black text-base text-white font-mono">${pct}%</div>
+                    </div>
+                    
+                    <div class="flex-grow text-center md:text-left w-full">
+                        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                            <h3 class="text-xl font-bold tracking-tight text-white">${habit.title}</h3>
+                            <span class="text-[10px] uppercase px-2 py-0.5 rounded-full font-bold border ${freqBadgeColor}">
+                                ⚡ ${habit.frequency}
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wider font-semibold mt-0.5">${habit.category}</p>
+                        ${habit.info ? `<p class="text-xs text-gray-500 mt-1 max-w-md line-clamp-2">${habit.info}</p>` : ''}
+                        <p class="text-[10px] text-gray-600 mt-1 font-mono">Launch: ${habit.implementationDate}</p>
+                        
+                        <div class="flex flex-wrap gap-1.5 mt-4 justify-center md:justify-start">
+                            ${habit.checks.map((c, i) => `
+                                <button onclick="toggleDay('${habit.id}', ${i})" 
+                                    class="h-8 min-w-[32px] px-1.5 rounded-lg border text-[10px] font-black uppercase tracking-tighter transition-all duration-150
+                                    ${c ? 'bg-neongreen border-neongreen text-black shadow-lg shadow-neongreen/20' : 'border-gray-800 bg-darkbg text-gray-400 hover:border-gray-600'}">
+                                    ${labels[i] || i+1}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="flex md:flex-col gap-2 w-full md:w-auto border-t md:border-t-0 md:border-l border-gray-800/60 pt-4 md:pt-0 md:pl-4">
+                        <button onclick="deleteHabit('${habit.id}')" class="w-full px-4 py-2 bg-red-950/40 text-red-400 border border-red-900/40 rounded-xl text-xs font-bold uppercase hover:bg-red-600 hover:text-white transition">
+                            Delete
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderQuotes() {
+            const board = document.getElementById('quote-board');
+            board.innerHTML = '';
+            
+            let quotes = state.habits.filter(h => h.quote).map(h => ({text: h.quote, author: h.title}));
+            if (quotes.length === 0) {
+                quotes = [
+                    {text: "Discipline is the bridge between goals and accomplishment.", author: "System Module"},
+                    {text: "Consistency unlocks high performance across all systems.", author: "Core Architecture"}
+                ];
+            }
+
+            quotes.forEach(q => {
+                const div = document.createElement('div');
+                div.className = "bg-darkbg p-5 rounded-xl border border-gray-800/80 italic text-gray-300 relative overflow-hidden";
+                div.innerHTML = `
+                    <span class="absolute top-1 left-2 text-3xl font-serif text-gray-800/40 select-none">“</span>
+                    <p class="relative z-10 text-sm">${q.text}</p>
+                    <span class="text-neonpink text-[10px] uppercase font-mono tracking-widest font-bold not-italic mt-3 block text-right">— ${q.author}</span>`;
+                board.appendChild(div);
+            });
+        }
+
+        // --- GLOBAL SYSTEM INTERACTION METHOD ROUTINES ---
+        window.toggleDay = (id, idx) => {
+            const h = state.habits.find(h => h.id === id);
+            if (h) {
+                h.checks[idx] = !h.checks[idx];
+                saveData();
+                renderDashboard();
+            }
+        };
+
+        window.deleteHabit = (id) => {
+            if (confirm("De-authorize active tracking loops for this protocol?")) {
+                state.habits = state.habits.filter(h => h.id !== id);
+                saveData();
+                renderAll();
+            }
+        };
+
+        init();
+    </script>
+</body>
+</html>
